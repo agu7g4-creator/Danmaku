@@ -31,9 +31,6 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Empaquetar con Capacitor
         run: |
           npm init -y
