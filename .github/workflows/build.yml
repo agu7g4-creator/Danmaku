@@ -1,4 +1,4 @@
-name: Descomprimir y Compilar APK
+name: Convertir HTML ZIP a APK
 
 on:
   push:
@@ -13,14 +13,17 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Descomprimir el ZIP
+      - name: Extraer archivos web del ZIP
         run: |
-          unzip -q *.zip -d proyecto_extraido
-          if [ $(ls -1 proyecto_extraido | wc -l) -eq 1 ] && [ -d proyecto_extraido/* ]; then
-            mv proyecto_extraido/*/* .
-          else
-            mv proyecto_extraido/* .
-          fi
+          mkdir -p www
+          unzip -q *.zip -d temp_zip
+          INDEX_DIR=$(dirname "$(find temp_zip -name "index.html" | head -n 1)")
+          cp -r "$INDEX_DIR"/* www/
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
       - name: Configurar Java 17
         uses: actions/setup-java@v4
@@ -28,14 +31,22 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Dar permisos a Gradle
-        run: chmod +x gradlew
+      - name: Empaquetar con Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android
+          npx cap init "Danmaku" "com.agu7g4.danmaku" --web-dir www
+          npx cap add android
+          npx cap sync android
 
       - name: Compilar APK
-        run: ./gradlew assembleDebug
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
       - name: Subir APK listo
         uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/*.apk
+          name: danmaku-apk
+          path: android/app/build/outputs/apk/debug/*.apk
